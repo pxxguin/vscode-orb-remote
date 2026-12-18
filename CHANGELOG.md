@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- Published on Open VSX for VSCodium, Cursor and other editors.
+- Uses whichever Remote - SSH extension the editor has (Microsoft, Cursor or Open Remote - SSH), and offers the right one when none is installed.
+- Containers also open with Cursor's Dev Containers. Editors without one now explain why containers can't be opened.
+
 ## 0.2.0
 
 - Docker containers get their own sidebar section, grouped by Compose project, with attach, shell, logs, start, stop and restart.

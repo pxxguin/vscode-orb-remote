@@ -2,7 +2,7 @@
   "name": "orb-remote",
   "displayName": "Orb Remote for OrbStack",
   "description": "Unofficial. Pick an OrbStack Linux machine and open it in VS Code with one click — no SSH config needed.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "Hongseo",
   "license": "MIT",
   "icon": "media/icon.png",

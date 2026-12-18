@@ -204,6 +204,49 @@ export function activate(context: vscode.ExtensionContext): void {
     provider.refresh();
   });
 
+  reg('orbstack.startMachine', async (arg?: unknown) => {
+    const name = await pickMachine(arg);
+    if (name) {
+      await withProgress(`Starting ${name}…`, () => orbctl(['start', name]));
+    }
+  });
+
+  reg('orbstack.stopMachine', async (arg?: unknown) => {
+    const name = await pickMachine(arg);
+    if (name) {
+      await withProgress(`Stopping ${name}…`, () => orbctl(['stop', name]));
+    }
+  });
+
+  reg('orbstack.restartMachine', async (arg?: unknown) => {
+    const name = await pickMachine(arg);
+    if (name) {
+      await withProgress(`Restarting ${name}…`, () => orbctl(['restart', name]));
+    }
+  });
+
+  reg('orbstack.setDefaultMachine', async (arg?: unknown) => {
+    const name = await pickMachine(arg);
+    if (name) {
+      await withProgress(`Setting ${name} as default…`, () => orbctl(['default', name]));
+    }
+  });
+
+  reg('orbstack.deleteMachine', async (arg?: unknown) => {
+    const name = await pickMachine(arg);
+    if (!name) {
+      return;
+    }
+    const ok = await vscode.window.showWarningMessage(
+      `Delete machine "${name}"? All data inside it will be lost.`,
+      { modal: true },
+      'Delete',
+    );
+    if (ok === 'Delete') {
+      await withProgress(`Deleting ${name}…`, () => orbctl(['delete', '-f', name]));
+    }
+  });
+
   // Keep the list fresh while the view is visible (machines change outside VS Code).
   const timer = setInterval(() => view.visible && provider.refresh(), 15_000);
   context.subscriptions.push({ dispose: () => clearInterval(timer) });

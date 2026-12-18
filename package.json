@@ -114,6 +114,33 @@
         "title": "Open Shell in Terminal",
         "category": "OrbStack",
         "icon": "$(terminal)"
+      },
+      {
+        "command": "orbstack.startMachine",
+        "title": "Start Machine",
+        "category": "OrbStack",
+        "icon": "$(debug-start)"
+      },
+      {
+        "command": "orbstack.stopMachine",
+        "title": "Stop Machine",
+        "category": "OrbStack",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "orbstack.restartMachine",
+        "title": "Restart Machine",
+        "category": "OrbStack"
+      },
+      {
+        "command": "orbstack.deleteMachine",
+        "title": "Delete Machine...",
+        "category": "OrbStack"
+      },
+      {
+        "command": "orbstack.setDefaultMachine",
+        "title": "Set as Default Machine",
+        "category": "OrbStack"
       }
     ],
     "menus": {
@@ -160,6 +187,31 @@
           "command": "orbstack.openTerminal",
           "when": "view == orbstack.machines && viewItem =~ /^machine/",
           "group": "1_connect@4"
+        },
+        {
+          "command": "orbstack.startMachine",
+          "when": "view == orbstack.machines && viewItem == machine-stopped",
+          "group": "2_lifecycle@1"
+        },
+        {
+          "command": "orbstack.stopMachine",
+          "when": "view == orbstack.machines && viewItem == machine-running",
+          "group": "2_lifecycle@2"
+        },
+        {
+          "command": "orbstack.restartMachine",
+          "when": "view == orbstack.machines && viewItem == machine-running",
+          "group": "2_lifecycle@3"
+        },
+        {
+          "command": "orbstack.setDefaultMachine",
+          "when": "view == orbstack.machines && viewItem =~ /^machine/",
+          "group": "3_manage@1"
+        },
+        {
+          "command": "orbstack.deleteMachine",
+          "when": "view == orbstack.machines && viewItem =~ /^machine/",
+          "group": "3_manage@9"
         }
       ],
       "commandPalette": [

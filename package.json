@@ -1,0 +1,61 @@
+{
+  "name": "orb-remote",
+  "displayName": "Orb Remote for OrbStack",
+  "description": "Unofficial. Pick an OrbStack Linux machine and open it in VS Code with one click — no SSH config needed.",
+  "version": "0.1.0",
+  "publisher": "Hongseo",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pxxguin/vscode-orb-remote.git"
+  },
+  "bugs": {
+    "url": "https://github.com/pxxguin/vscode-orb-remote/issues"
+  },
+  "homepage": "https://github.com/pxxguin/vscode-orb-remote#readme",
+  "galleryBanner": {
+    "color": "#1e1e2e",
+    "theme": "dark"
+  },
+  "keywords": [
+    "orbstack",
+    "orb",
+    "remote",
+    "ssh",
+    "linux",
+    "vm",
+    "machine",
+    "macos"
+  ],
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "os": [
+    "darwin"
+  ],
+  "extensionKind": [
+    "ui"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {},
+  "scripts": {
+    "vscode:prepublish": "npm run bundle -- --minify",
+    "bundle": "esbuild src/extension.ts --bundle --platform=node --target=node20 --format=cjs --external:vscode --outfile=dist/extension.js",
+    "watch": "npm run bundle -- --sourcemap --watch",
+    "typecheck": "tsc -p ./ --noEmit",
+    "package": "vsce package",
+    "publish": "vsce publish",
+    "build-dev": "npm run typecheck && npm run bundle -- --sourcemap"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^3.0.0",
+    "esbuild": "^0.24.2",
+    "typescript": "^5.4.0"
+  }
+}

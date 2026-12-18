@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - Docker containers get their own sidebar section, grouped by Compose project, with attach, shell, logs, start, stop and restart.
 - Containers open through Dev Containers. If it is missing, you are offered an install the first time you open a container.

@@ -2,7 +2,7 @@
   "name": "orb-remote",
   "displayName": "Orb Remote for OrbStack",
   "description": "Unofficial. Open OrbStack Linux machines and Docker containers in VS Code with one click, picking the folder as you connect.",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "publisher": "Hongseo",
   "license": "MIT",
   "icon": "media/icon.png",

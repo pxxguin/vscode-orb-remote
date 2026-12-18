@@ -7,6 +7,7 @@ import {
   ensureOrbStackReady,
   listMachines,
   machineHome,
+  orbPath,
   orbctl,
 } from './orb';
 import { ensureRemotePlatform, ensureSshInclude, openFolder, openWindow, sshHost } from './remote';
@@ -181,6 +182,26 @@ export function activate(context: vscode.ExtensionContext): void {
     if (name && (await prepare(name))) {
       await openFolder(name, ws.uri.fsPath, false);
     }
+  });
+
+  reg('orbstack.openTerminal', async (arg?: unknown) => {
+    const name = await pickMachine(arg);
+    if (!name) {
+      return;
+    }
+    const args = ['-m', name];
+    const user = vscode.workspace.getConfiguration('orbstack').get<string>('defaultUser');
+    if (user) {
+      args.push('-u', user);
+    }
+    const term = vscode.window.createTerminal({
+      name: `orb: ${name}`,
+      shellPath: orbPath(),
+      shellArgs: args,
+      iconPath: new vscode.ThemeIcon('vm'),
+    });
+    term.show();
+    provider.refresh();
   });
 
   // Keep the list fresh while the view is visible (machines change outside VS Code).

@@ -7,7 +7,7 @@ const esbuild = require('esbuild');
 
 const outdir = path.join(__dirname, '.out');
 esbuild.buildSync({
-  entryPoints: ['orb', 'remote', 'folders'].map((f) => path.join(__dirname, `../src/${f}.ts`)),
+  entryPoints: ['orb', 'remote', 'folders', 'docker'].map((f) => path.join(__dirname, `../src/${f}.ts`)),
   outdir, bundle: false, platform: 'node', format: 'cjs', logLevel: 'error',
 });
 
@@ -23,6 +23,7 @@ Module._load = function (req, ...rest) {
 };
 const orb = require(path.join(outdir, 'orb'));
 const remote = require(path.join(outdir, 'remote'));
+const docker = require(path.join(outdir, 'docker'));
 
 (async () => {
   assert.ok(orb.isInstalled(), 'orbctl not found');
@@ -45,4 +46,11 @@ const remote = require(path.join(outdir, 'remote'));
   const sugg = await target.suggestions(home);
   assert.strictEqual(sugg[0].path, home);
   console.log(`ok: ${m.name} -> ${remote.remoteAuthority(m.name)}, home ${home}, / has ${root.length} dirs`);
+
+  // Docker: only checks parsing; passes with zero containers.
+  const cs = await docker.listContainers();
+  for (const c of cs) {
+    assert.ok(c.name && c.image && c.state, `bad container: ${JSON.stringify(c)}`);
+  }
+  console.log('containers:', cs.map((c) => `${c.name}[${c.state}${c.project ? ` ${c.project}/${c.service}` : ''}]`).join(', ') || '(none)');
 })().catch((e) => { console.error('FAIL', e.message); process.exit(1); });

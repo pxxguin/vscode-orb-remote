@@ -1,4 +1,6 @@
 import * as vscode from 'vscode';
+import { ContainerItem, ContainersProvider } from './containersView';
+import { Container, docker, dockerPath, listContainers, shellCommand } from './docker';
 import { MachineItem, MachinesProvider } from './machinesView';
 import {
   Machine,
@@ -23,6 +25,35 @@ export function activate(context: vscode.ExtensionContext): void {
   const provider = new MachinesProvider(recent);
   const view = vscode.window.createTreeView('orbstack.machines', { treeDataProvider: provider });
   context.subscriptions.push(view);
+  const containers = new ContainersProvider();
+  const containersView = vscode.window.createTreeView('orbstack.containers', { treeDataProvider: containers });
+  context.subscriptions.push(containersView);
+
+  /** Resolve a container from a tree item, a name, or by asking. */
+  async function pickContainer(arg?: unknown, placeHolder = 'Select a Docker container'): Promise<Container | undefined> {
+    if (arg instanceof ContainerItem) {
+      return arg.container;
+    }
+    let list: Container[];
+    try {
+      list = await listContainers();
+    } catch (e) {
+      showError(e);
+      return undefined;
+    }
+    if (typeof arg === 'string') {
+      return list.find((c) => c.name === arg);
+    }
+    if (list.length === 0) {
+      vscode.window.showInformationMessage('No Docker containers yet.');
+      return undefined;
+    }
+    const pick = await vscode.window.showQuickPick(
+      list.map((c) => ({ label: c.name, description: c.image, detail: c.status, c })),
+      { placeHolder },
+    );
+    return pick?.c;
+  }
 
   /** Resolve a machine name from a tree item, a string, or by asking. */
   async function pickMachine(arg?: unknown, placeHolder = 'Select an OrbStack machine'): Promise<string | undefined> {
@@ -123,6 +154,7 @@ export function activate(context: vscode.ExtensionContext): void {
       return undefined;
     } finally {
       provider.refresh();
+      containers.refresh();
     }
   }
 
@@ -174,6 +206,44 @@ export function activate(context: vscode.ExtensionContext): void {
       await connectMachine(choice.item.machine, choice.newWindow);
     }
   });
+
+  reg('orbstack.refreshContainers', () => containers.refresh());
+
+  reg('orbstack.containerShell', async (arg?: unknown) => {
+    const c = await pickContainer(arg);
+    if (!c) {
+      return;
+    }
+    if (c.state !== 'running') {
+      vscode.window.showWarningMessage(`Container "${c.name}" is not running. Start it first.`);
+      return;
+    }
+    vscode.window
+      .createTerminal({ name: `docker: ${c.name}`, shellPath: dockerPath(), shellArgs: shellCommand(c.name), iconPath: new vscode.ThemeIcon('package') })
+      .show();
+  });
+
+  reg('orbstack.containerLogs', async (arg?: unknown) => {
+    const c = await pickContainer(arg);
+    if (c) {
+      vscode.window
+        .createTerminal({ name: `logs: ${c.name}`, shellPath: dockerPath(), shellArgs: ['logs', '-f', '--tail', '200', c.name], iconPath: new vscode.ThemeIcon('output') })
+        .show();
+    }
+  });
+
+  for (const [id, verb, ing] of [
+    ['orbstack.startContainer', 'start', 'Starting'],
+    ['orbstack.stopContainer', 'stop', 'Stopping'],
+    ['orbstack.restartContainer', 'restart', 'Restarting'],
+  ] as const) {
+    reg(id, async (arg?: unknown) => {
+      const c = await pickContainer(arg);
+      if (c) {
+        await withProgress(`${ing} ${c.name}…`, () => docker([verb, c.name]));
+      }
+    });
+  }
 
   reg('orbstack.startOrbStack', () => withProgress('Starting OrbStack…', () => orbctl(['start'])));
 
@@ -307,7 +377,14 @@ export function activate(context: vscode.ExtensionContext): void {
   });
 
   // Keep the list fresh while the view is visible (machines change outside VS Code).
-  const timer = setInterval(() => view.visible && provider.refresh(), 15_000);
+  const timer = setInterval(() => {
+    if (view.visible) {
+      provider.refresh();
+    }
+    if (containersView.visible) {
+      containers.refresh();
+    }
+  }, 15_000);
   context.subscriptions.push({ dispose: () => clearInterval(timer) });
 }
 

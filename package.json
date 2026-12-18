@@ -56,7 +56,11 @@
       "orbstack": [
         {
           "id": "orbstack.machines",
-          "name": "Machines"
+          "name": "Linux Machines"
+        },
+        {
+          "id": "orbstack.containers",
+          "name": "Docker Containers"
         }
       ]
     },
@@ -64,6 +68,10 @@
       {
         "view": "orbstack.machines",
         "contents": "No OrbStack machines found.\n[Create Machine](command:orbstack.createMachine)\n[Refresh](command:orbstack.refresh)"
+      },
+      {
+        "view": "orbstack.containers",
+        "contents": "No Docker containers.\nStart one with `docker run` or `docker compose up`, then refresh.\n[Refresh](command:orbstack.refreshContainers)"
       }
     ],
     "commands": [
@@ -139,6 +147,41 @@
         "command": "orbstack.setDefaultMachine",
         "title": "Set as Default Machine",
         "category": "OrbStack"
+      },
+      {
+        "command": "orbstack.refreshContainers",
+        "title": "Refresh Containers",
+        "category": "OrbStack",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "orbstack.containerShell",
+        "title": "Open Shell in Container",
+        "category": "OrbStack",
+        "icon": "$(terminal)"
+      },
+      {
+        "command": "orbstack.containerLogs",
+        "title": "Show Container Logs",
+        "category": "OrbStack",
+        "icon": "$(output)"
+      },
+      {
+        "command": "orbstack.startContainer",
+        "title": "Start Container",
+        "category": "OrbStack",
+        "icon": "$(debug-start)"
+      },
+      {
+        "command": "orbstack.stopContainer",
+        "title": "Stop Container",
+        "category": "OrbStack",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "orbstack.restartContainer",
+        "title": "Restart Container",
+        "category": "OrbStack"
       }
     ],
     "menus": {
@@ -158,6 +201,11 @@
           "command": "orbstack.refresh",
           "when": "view == orbstack.machines",
           "group": "navigation@2"
+        },
+        {
+          "command": "orbstack.refreshContainers",
+          "when": "view == orbstack.containers",
+          "group": "navigation@1"
         }
       ],
       "view/item/context": [
@@ -210,11 +258,45 @@
           "command": "orbstack.deleteMachine",
           "when": "view == orbstack.machines && viewItem =~ /^machine/",
           "group": "3_manage@9"
+        },
+        {
+          "command": "orbstack.containerShell",
+          "when": "view == orbstack.containers && viewItem == container-running",
+          "group": "inline@2"
+        },
+        {
+          "command": "orbstack.containerShell",
+          "when": "view == orbstack.containers && viewItem == container-running",
+          "group": "1_connect@4"
+        },
+        {
+          "command": "orbstack.containerLogs",
+          "when": "view == orbstack.containers && viewItem =~ /^container/",
+          "group": "1_connect@5"
+        },
+        {
+          "command": "orbstack.startContainer",
+          "when": "view == orbstack.containers && viewItem == container-stopped",
+          "group": "2_lifecycle@1"
+        },
+        {
+          "command": "orbstack.stopContainer",
+          "when": "view == orbstack.containers && viewItem == container-running",
+          "group": "2_lifecycle@2"
+        },
+        {
+          "command": "orbstack.restartContainer",
+          "when": "view == orbstack.containers && viewItem == container-running",
+          "group": "2_lifecycle@3"
         }
       ],
       "commandPalette": [
         {
           "command": "orbstack.refresh",
+          "when": "false"
+        },
+        {
+          "command": "orbstack.refreshContainers",
           "when": "false"
         }
       ]
@@ -231,6 +313,11 @@
           "type": "string",
           "default": "",
           "description": "Linux user to connect as. Leave empty to use OrbStack's default (your macOS user name)."
+        },
+        "orbstack.dockerPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the docker binary. Leave empty to auto-detect."
         }
       }
     }

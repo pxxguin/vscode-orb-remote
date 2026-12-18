@@ -5,6 +5,7 @@
   "version": "0.1.0",
   "publisher": "Hongseo",
   "license": "MIT",
+  "icon": "media/icon.png",
   "repository": {
     "type": "git",
     "url": "https://github.com/pxxguin/vscode-orb-remote.git"

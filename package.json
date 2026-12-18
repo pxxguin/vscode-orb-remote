@@ -41,7 +41,69 @@
   ],
   "main": "./dist/extension.js",
   "activationEvents": [],
-  "contributes": {},
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "orbstack",
+          "title": "Orb Remote",
+          "icon": "media/orbstack.svg"
+        }
+      ]
+    },
+    "views": {
+      "orbstack": [
+        {
+          "id": "orbstack.machines",
+          "name": "Machines"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "orbstack.machines",
+        "contents": "No OrbStack machines found.\n[Refresh](command:orbstack.refresh)"
+      }
+    ],
+    "commands": [
+      {
+        "command": "orbstack.refresh",
+        "title": "Refresh",
+        "category": "OrbStack",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "orbstack.startOrbStack",
+        "title": "Start OrbStack",
+        "category": "OrbStack"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "orbstack.refresh",
+          "when": "view == orbstack.machines",
+          "group": "navigation@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "orbstack.refresh",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "OrbStack",
+      "properties": {
+        "orbstack.orbctlPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the orbctl binary. Leave empty to auto-detect."
+        }
+      }
+    }
+  },
   "scripts": {
     "vscode:prepublish": "npm run bundle -- --minify",
     "bundle": "esbuild src/extension.ts --bundle --platform=node --target=node20 --format=cjs --external:vscode --outfile=dist/extension.js",

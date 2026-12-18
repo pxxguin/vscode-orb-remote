@@ -253,6 +253,7 @@
     "bundle": "esbuild src/extension.ts --bundle --platform=node --target=node20 --format=cjs --external:vscode --outfile=dist/extension.js",
     "watch": "npm run bundle -- --sourcemap --watch",
     "typecheck": "tsc -p ./ --noEmit",
+    "test": "npm run typecheck && node test/smoke.js",
     "package": "vsce package",
     "publish": "vsce publish",
     "build-dev": "npm run typecheck && npm run bundle -- --sourcemap"

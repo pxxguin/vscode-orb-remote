@@ -1,7 +1,8 @@
 name: Release
 
 # Push a tag like v0.1.1 whose version matches package.json to publish it
-# to the VS Code Marketplace and attach the .vsix to a GitHub release.
+# to the VS Code Marketplace and Open VSX, and attach both .vsix files to a
+# GitHub release.
 on:
   push:
     tags: ['v*.*.*']
@@ -38,7 +39,24 @@ jobs:
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
 
+      # Microsoft's Remote - SSH isn't on Open VSX, so editors that use it
+      # (VSCodium, Cursor, ...) can't satisfy the hard dependency. Their build
+      # drops it; the extension then finds whichever SSH extension is installed.
+      - name: Package for Open VSX
+        run: |
+          node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json'));delete p.extensionDependencies;fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\\n')"
+          npx vsce package --out "orb-remote-$VERSION-openvsx.vsix"
+          git checkout package.json
+
+      - name: Publish to Open VSX
+        run: |
+          NAMESPACE=$(node -p "require('./package.json').publisher")
+          npx ovsx create-namespace "$NAMESPACE" -p "$OVSX_PAT" || echo "Namespace $NAMESPACE already exists"
+          npx ovsx publish "orb-remote-$VERSION-openvsx.vsix" -p "$OVSX_PAT" --skip-duplicate
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+
       - name: Create GitHub release
-        run: gh release create "$GITHUB_REF_NAME" "orb-remote-$VERSION.vsix" --title "$GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" "orb-remote-$VERSION.vsix" "orb-remote-$VERSION-openvsx.vsix" --title "$GITHUB_REF_NAME" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

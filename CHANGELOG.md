@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Docker containers get their own sidebar section, grouped by Compose project, with attach, shell, logs, start, stop and restart.
+- Containers open through Dev Containers. If it is missing, you are offered an install the first time you open a container.
+- Connecting to a machine or container now asks which folder to open: recent folders, home, the folder open on your Mac, the image WORKDIR, mounts, a typed path, or a folder browser.
+- Connect to OrbStack lists machines and containers together.
+- Removed "Open Folder in Machine…", which connecting now covers.
+
 ## 0.1.1
 
 - New extension icon and a matching sidebar icon.

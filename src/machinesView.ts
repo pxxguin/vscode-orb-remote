@@ -1,8 +1,9 @@
 import * as vscode from 'vscode';
+import { RecentFolders } from './folders';
 import { INSTALL_URL, Machine, isInstalled, isRunning, listMachines } from './orb';
 
 export class MachineItem extends vscode.TreeItem {
-  constructor(public readonly machine: Machine) {
+  constructor(public readonly machine: Machine, lastFolder?: string) {
     super(machine.name, vscode.TreeItemCollapsibleState.None);
     const running = machine.state === 'running';
     const distro = machine.prettyName ?? [machine.distro, machine.version].filter(Boolean).join(' ');
@@ -14,7 +15,9 @@ export class MachineItem extends vscode.TreeItem {
         `- Distro: ${distro || 'unknown'}\n` +
         `- Arch: ${machine.arch ?? 'unknown'}\n` +
         `- State: ${machine.state}\n` +
-        `- SSH: \`ssh ${machine.name}@orb\``,
+        `- SSH: \`ssh ${machine.name}@orb\`` +
+        (lastFolder ? `\n- Last folder: \`${lastFolder}\`` : '') +
+        '\n\nClick to connect. You choose a folder before the window opens.',
     );
     this.iconPath = new vscode.ThemeIcon(
       'vm',
@@ -42,6 +45,8 @@ export class MachinesProvider implements vscode.TreeDataProvider<vscode.TreeItem
   private readonly emitter = new vscode.EventEmitter<void>();
   readonly onDidChangeTreeData = this.emitter.event;
   machines: Machine[] = [];
+
+  constructor(private readonly recent: RecentFolders) {}
 
   refresh(): void {
     this.emitter.fire();
@@ -81,6 +86,6 @@ export class MachinesProvider implements vscode.TreeDataProvider<vscode.TreeItem
       return [new MessageItem(`Failed to list machines: ${(e as Error).message}`, 'error')];
     }
     // Empty array lets the viewsWelcome content show.
-    return this.machines.map((m) => new MachineItem(m));
+    return this.machines.map((m) => new MachineItem(m, this.recent.last({ kind: 'machine', name: m.name })));
   }
 }

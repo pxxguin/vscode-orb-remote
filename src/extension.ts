@@ -6,10 +6,11 @@ import {
   ensureMachineRunning,
   ensureOrbStackReady,
   listMachines,
-  machineHome,
+  machineTarget,
   orbPath,
   orbctl,
 } from './orb';
+import { RecentFolders, pickFolder } from './folders';
 import { ensureRemotePlatform, ensureSshInclude, openFolder, openWindow, sshHost } from './remote';
 
 const DISTROS = [
@@ -18,7 +19,8 @@ const DISTROS = [
 ];
 
 export function activate(context: vscode.ExtensionContext): void {
-  const provider = new MachinesProvider();
+  const recent = new RecentFolders(context.globalState);
+  const provider = new MachinesProvider(recent);
   const view = vscode.window.createTreeView('orbstack.machines', { treeDataProvider: provider });
   context.subscriptions.push(view);
 
@@ -87,6 +89,29 @@ export function activate(context: vscode.ExtensionContext): void {
     return ok;
   }
 
+  /** Ask which folder to open, then open the machine in a remote window. */
+  async function connectMachine(name: string, newWindow: boolean): Promise<void> {
+    if (!(await prepare(name))) {
+      return;
+    }
+    let choice;
+    try {
+      choice = await pickFolder(machineTarget(name), recent);
+    } catch (e) {
+      showError(e);
+      return;
+    }
+    if (!choice) {
+      return;
+    }
+    if (choice.folder) {
+      await recent.add({ kind: 'machine', name }, choice.folder);
+      await openFolder(name, choice.folder, newWindow);
+    } else {
+      await openWindow(name, newWindow);
+    }
+  }
+
   async function withProgress<T>(title: string, task: () => Promise<T>): Promise<T | undefined> {
     try {
       return await vscode.window.withProgress(
@@ -145,8 +170,8 @@ export function activate(context: vscode.ExtensionContext): void {
     }
     if (choice.item.create) {
       await vscode.commands.executeCommand('orbstack.createMachine');
-    } else if (choice.item.machine && (await prepare(choice.item.machine))) {
-      await openWindow(choice.item.machine, choice.newWindow);
+    } else if (choice.item.machine) {
+      await connectMachine(choice.item.machine, choice.newWindow);
     }
   });
 
@@ -154,31 +179,15 @@ export function activate(context: vscode.ExtensionContext): void {
 
   reg('orbstack.connect', async (arg?: unknown) => {
     const name = await pickMachine(arg);
-    if (name && (await prepare(name))) {
-      await openWindow(name, false);
+    if (name) {
+      await connectMachine(name, false);
     }
   });
 
   reg('orbstack.connectNewWindow', async (arg?: unknown) => {
     const name = await pickMachine(arg);
-    if (name && (await prepare(name))) {
-      await openWindow(name, true);
-    }
-  });
-
-  reg('orbstack.openFolder', async (arg?: unknown) => {
-    const name = await pickMachine(arg);
-    if (!name) {
-      return;
-    }
-    const home = (await withProgress(`Connecting to ${name}…`, () => machineHome(name))) ?? '/';
-    const folder = await vscode.window.showInputBox({
-      title: `Open folder in ${name}`,
-      prompt: 'Linux path to open. Your Mac files are also available under the same /Users/... path.',
-      value: home,
-    });
-    if (folder && (await prepare(name))) {
-      await openFolder(name, folder, true);
+    if (name) {
+      await connectMachine(name, true);
     }
   });
 
@@ -192,6 +201,7 @@ export function activate(context: vscode.ExtensionContext): void {
     }
     const name = await pickMachine(undefined, `Reopen ${ws.name} in…`);
     if (name && (await prepare(name))) {
+      await recent.add({ kind: 'machine', name }, ws.uri.fsPath);
       await openFolder(name, ws.uri.fsPath, false);
     }
   });
@@ -290,8 +300,8 @@ export function activate(context: vscode.ExtensionContext): void {
       `Machine "${name}" is ready (${sshHost(name)}).`,
       'Connect',
     );
-    if (next === 'Connect' && (await prepare(name))) {
-      await openWindow(name, true);
+    if (next === 'Connect') {
+      await connectMachine(name, true);
     }
     return name;
   });

@@ -7,7 +7,7 @@ const esbuild = require('esbuild');
 
 const outdir = path.join(__dirname, '.out');
 esbuild.buildSync({
-  entryPoints: [path.join(__dirname, '../src/orb.ts'), path.join(__dirname, '../src/remote.ts')],
+  entryPoints: ['orb', 'remote', 'folders'].map((f) => path.join(__dirname, `../src/${f}.ts`)),
   outdir, bundle: false, platform: 'node', format: 'cjs', logLevel: 'error',
 });
 
@@ -15,7 +15,7 @@ const origLoad = Module._load;
 Module._load = function (req, ...rest) {
   if (req === 'vscode') {
     return {
-      workspace: { getConfiguration: () => ({ get: () => '' }) },
+      workspace: { getConfiguration: () => ({ get: () => '' }), workspaceFolders: [] },
       Uri: { from: (c) => ({ toString: () => `${c.scheme}://${c.authority}${c.path}` }) },
     };
   }
@@ -38,5 +38,11 @@ const remote = require(path.join(outdir, 'remote'));
   );
   const home = await orb.machineHome(m.name);
   assert.ok(home.startsWith('/'), `bad home: ${home}`);
-  console.log(`ok: ${m.name} -> ${remote.remoteAuthority(m.name)}, home ${home}`);
+  const target = orb.machineTarget(m.name);
+  const root = await target.listDirs('/');
+  assert.ok(root.includes('home') && root.includes('Users'), `unexpected / listing: ${root}`);
+  await assert.rejects(target.listDirs('/no/such/dir'), /Can't open/);
+  const sugg = await target.suggestions(home);
+  assert.strictEqual(sugg[0].path, home);
+  console.log(`ok: ${m.name} -> ${remote.remoteAuthority(m.name)}, home ${home}, / has ${root.length} dirs`);
 })().catch((e) => { console.error('FAIL', e.message); process.exit(1); });

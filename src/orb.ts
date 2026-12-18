@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { FolderSuggestion, FolderTarget, LIST_DIRS_SH } from './folders';
 
 export interface Machine {
   name: string;
@@ -180,4 +181,45 @@ export async function ensureMachineRunning(machine: string): Promise<boolean> {
     vscode.window.showErrorMessage(`Failed to start ${machine}: ${(e as Error).message}`);
     return false;
   }
+}
+
+/** Folder picker target for an OrbStack machine. */
+export function machineTarget(machine: string): FolderTarget {
+  const runArgs = () => {
+    const args = ['run', '-m', machine];
+    const user = vscode.workspace.getConfiguration('orbstack').get<string>('defaultUser');
+    if (user) {
+      args.push('-u', user);
+    }
+    return args;
+  };
+  return {
+    kind: 'machine',
+    name: machine,
+    home: () => machineHome(machine),
+    async listDirs(dir) {
+      let out: string;
+      try {
+        out = await orbctl([...runArgs(), 'sh', '-c', LIST_DIRS_SH, 'sh', dir], 30_000);
+      } catch {
+        throw new Error(`Can't open ${dir}`);
+      }
+      return out.split('\n').filter(Boolean);
+    },
+    async suggestions(home) {
+      const list: FolderSuggestion[] = [{ path: home, label: 'Home', icon: 'home' }];
+      // OrbStack mounts macOS paths at the same location inside machines.
+      for (const f of vscode.workspace.workspaceFolders ?? []) {
+        if (f.uri.scheme === 'file') {
+          list.push({
+            path: f.uri.fsPath,
+            label: f.name,
+            icon: 'device-desktop',
+            detail: `Open on this Mac. The same path is mounted inside ${machine}.`,
+          });
+        }
+      }
+      return list;
+    },
+  };
 }

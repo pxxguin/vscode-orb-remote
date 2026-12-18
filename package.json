@@ -97,12 +97,6 @@
         "icon": "$(empty-window)"
       },
       {
-        "command": "orbstack.openFolder",
-        "title": "Open Folder in Machine...",
-        "category": "OrbStack",
-        "icon": "$(folder-opened)"
-      },
-      {
         "command": "orbstack.reopenWorkspaceInMachine",
         "title": "Reopen Current Folder in Machine...",
         "category": "OrbStack"
@@ -186,11 +180,6 @@
           "command": "orbstack.connectNewWindow",
           "when": "view == orbstack.machines && viewItem =~ /^machine/",
           "group": "1_connect@2"
-        },
-        {
-          "command": "orbstack.openFolder",
-          "when": "view == orbstack.machines && viewItem =~ /^machine/",
-          "group": "1_connect@3"
         },
         {
           "command": "orbstack.openTerminal",

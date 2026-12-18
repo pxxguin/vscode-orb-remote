@@ -21,6 +21,12 @@ export class MachineItem extends vscode.TreeItem {
       new vscode.ThemeColor(running ? 'charts.green' : 'disabledForeground'),
     );
     this.contextValue = running ? 'machine-running' : 'machine-stopped';
+    // Single click: open a remote window for this machine.
+    this.command = {
+      command: 'orbstack.connectNewWindow',
+      title: 'Connect',
+      arguments: [this],
+    };
   }
 }
 

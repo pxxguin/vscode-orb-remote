@@ -39,6 +39,9 @@
   "extensionKind": [
     "ui"
   ],
+  "extensionDependencies": [
+    "ms-vscode-remote.remote-ssh"
+  ],
   "main": "./dist/extension.js",
   "activationEvents": [],
   "contributes": {
@@ -73,17 +76,74 @@
         "icon": "$(refresh)"
       },
       {
+        "command": "orbstack.connectToMachine",
+        "title": "Connect to Machine...",
+        "category": "OrbStack",
+        "icon": "$(remote)"
+      },
+      {
         "command": "orbstack.startOrbStack",
         "title": "Start OrbStack",
+        "category": "OrbStack"
+      },
+      {
+        "command": "orbstack.connect",
+        "title": "Connect in Current Window",
+        "category": "OrbStack",
+        "icon": "$(remote)"
+      },
+      {
+        "command": "orbstack.connectNewWindow",
+        "title": "Connect in New Window",
+        "category": "OrbStack",
+        "icon": "$(empty-window)"
+      },
+      {
+        "command": "orbstack.openFolder",
+        "title": "Open Folder in Machine...",
+        "category": "OrbStack",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "orbstack.reopenWorkspaceInMachine",
+        "title": "Reopen Current Folder in Machine...",
         "category": "OrbStack"
       }
     ],
     "menus": {
+      "statusBar/remoteIndicator": [
+        {
+          "command": "orbstack.connectToMachine",
+          "group": "remote_20_orbstack@1"
+        }
+      ],
       "view/title": [
         {
           "command": "orbstack.refresh",
           "when": "view == orbstack.machines",
           "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "orbstack.connectNewWindow",
+          "when": "view == orbstack.machines && viewItem =~ /^machine/",
+          "group": "inline@1"
+        },
+        {
+          "command": "orbstack.connect",
+          "when": "view == orbstack.machines && viewItem =~ /^machine/",
+          "group": "1_connect@1"
+        },
+        {
+          "command": "orbstack.connectNewWindow",
+          "when": "view == orbstack.machines && viewItem =~ /^machine/",
+          "group": "1_connect@2"
+        },
+        {
+          "command": "orbstack.openFolder",
+          "when": "view == orbstack.machines && viewItem =~ /^machine/",
+          "group": "1_connect@3"
         }
       ],
       "commandPalette": [
@@ -100,6 +160,11 @@
           "type": "string",
           "default": "",
           "description": "Path to the orbctl binary. Leave empty to auto-detect."
+        },
+        "orbstack.defaultUser": {
+          "type": "string",
+          "default": "",
+          "description": "Linux user to connect as. Leave empty to use OrbStack's default (your macOS user name)."
         }
       }
     }

@@ -65,7 +65,7 @@
     "viewsWelcome": [
       {
         "view": "orbstack.machines",
-        "contents": "No OrbStack machines found.\n[Refresh](command:orbstack.refresh)"
+        "contents": "No OrbStack machines found.\n[Create Machine](command:orbstack.createMachine)\n[Refresh](command:orbstack.refresh)"
       }
     ],
     "commands": [
@@ -133,6 +133,12 @@
         "category": "OrbStack"
       },
       {
+        "command": "orbstack.createMachine",
+        "title": "Create Machine...",
+        "category": "OrbStack",
+        "icon": "$(add)"
+      },
+      {
         "command": "orbstack.deleteMachine",
         "title": "Delete Machine...",
         "category": "OrbStack"
@@ -151,6 +157,11 @@
         }
       ],
       "view/title": [
+        {
+          "command": "orbstack.createMachine",
+          "when": "view == orbstack.machines",
+          "group": "navigation@1"
+        },
         {
           "command": "orbstack.refresh",
           "when": "view == orbstack.machines",

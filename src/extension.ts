@@ -12,6 +12,11 @@ import {
 } from './orb';
 import { ensureRemotePlatform, ensureSshInclude, openFolder, openWindow, sshHost } from './remote';
 
+const DISTROS = [
+  'ubuntu', 'debian', 'fedora', 'arch', 'alpine', 'alma', 'centos', 'rocky', 'oracle',
+  'opensuse', 'nixos', 'kali', 'gentoo', 'void', 'devuan', 'openeuler',
+];
+
 export function activate(context: vscode.ExtensionContext): void {
   const provider = new MachinesProvider();
   const view = vscode.window.createTreeView('orbstack.machines', { treeDataProvider: provider });
@@ -30,7 +35,10 @@ export function activate(context: vscode.ExtensionContext): void {
       return undefined;
     }
     if (machines.length === 0) {
-      vscode.window.showInformationMessage('No OrbStack machines yet.');
+      const create = await vscode.window.showInformationMessage('No OrbStack machines yet.', 'Create Machine');
+      if (create) {
+        return vscode.commands.executeCommand<string | undefined>('orbstack.createMachine');
+      }
       return undefined;
     }
     const pick = await vscode.window.showQuickPick(
@@ -105,7 +113,7 @@ export function activate(context: vscode.ExtensionContext): void {
     if (!machines) {
       return;
     }
-    type Item = vscode.QuickPickItem & { machine?: string };
+    type Item = vscode.QuickPickItem & { machine?: string; create?: boolean };
     const currentWindow: vscode.QuickInputButton = {
       iconPath: new vscode.ThemeIcon('window'),
       tooltip: 'Connect in current window',
@@ -122,6 +130,8 @@ export function activate(context: vscode.ExtensionContext): void {
         machine: m.name,
         buttons: [currentWindow],
       })),
+      { label: '', kind: vscode.QuickPickItemKind.Separator },
+      { label: '$(add) Create New Machine...', create: true },
     ];
     const choice = await new Promise<{ item: Item; newWindow: boolean } | undefined>((resolve) => {
       qp.onDidAccept(() => resolve(qp.selectedItems[0] && { item: qp.selectedItems[0], newWindow: true }));
@@ -133,7 +143,9 @@ export function activate(context: vscode.ExtensionContext): void {
     if (!choice) {
       return;
     }
-    if (choice.item.machine && (await prepare(choice.item.machine))) {
+    if (choice.item.create) {
+      await vscode.commands.executeCommand('orbstack.createMachine');
+    } else if (choice.item.machine && (await prepare(choice.item.machine))) {
       await openWindow(choice.item.machine, choice.newWindow);
     }
   });
@@ -245,6 +257,43 @@ export function activate(context: vscode.ExtensionContext): void {
     if (ok === 'Delete') {
       await withProgress(`Deleting ${name}…`, () => orbctl(['delete', '-f', name]));
     }
+  });
+
+  reg('orbstack.createMachine', async (): Promise<string | undefined> => {
+    const distro = await vscode.window.showQuickPick(DISTROS, { placeHolder: 'Distribution' });
+    if (!distro) {
+      return undefined;
+    }
+    const version = await vscode.window.showInputBox({
+      title: `${distro} version`,
+      prompt: 'Leave empty for the default version (e.g. 24.04, bookworm)',
+    });
+    if (version === undefined) {
+      return undefined;
+    }
+    const name = await vscode.window.showInputBox({
+      title: 'Machine name',
+      value: distro,
+      validateInput: (v) => (/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(v) ? undefined : 'Letters, digits, - _ . only'),
+    });
+    if (!name) {
+      return undefined;
+    }
+    const image = version ? `${distro}:${version}` : distro;
+    const done = await withProgress(`Creating ${name} (${image})…`, () =>
+      orbctl(['create', image, name], 15 * 60_000),
+    );
+    if (done === undefined) {
+      return undefined;
+    }
+    const next = await vscode.window.showInformationMessage(
+      `Machine "${name}" is ready (${sshHost(name)}).`,
+      'Connect',
+    );
+    if (next === 'Connect' && (await prepare(name))) {
+      await openWindow(name, true);
+    }
+    return name;
   });
 
   // Keep the list fresh while the view is visible (machines change outside VS Code).

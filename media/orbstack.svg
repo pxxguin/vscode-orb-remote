@@ -1,4 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-  <circle cx="12" cy="12" r="4.2"/>
-  <ellipse cx="12" cy="12" rx="10" ry="4.6" transform="rotate(-25 12 12)"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <mask id="cut">
+    <rect width="24" height="24" fill="#fff"/>
+    <path d="M8.6 9.4 L12.2 13 L8.6 16.6" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="18" cy="6" r="4.2" fill="#000"/>
+  </mask>
+  <circle cx="11" cy="13" r="9" fill="currentColor" mask="url(#cut)"/>
+  <circle cx="18" cy="6" r="2.6" fill="currentColor"/>
 </svg>

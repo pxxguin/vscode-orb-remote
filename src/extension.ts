@@ -16,6 +16,7 @@ import { RecentFolders, pickFolder } from './folders';
 import {
   ensureDevContainers,
   ensureRemotePlatform,
+  ensureSshEngine,
   ensureSshInclude,
   openContainer,
   openFolder,
@@ -117,6 +118,9 @@ export function activate(context: vscode.ExtensionContext): void {
   /** Everything that must hold before handing a machine to Remote-SSH. */
   async function prepare(machine: string): Promise<boolean> {
     if (!(await ensureOrbStackReady())) {
+      return false;
+    }
+    if (!(await ensureSshEngine())) {
       return false;
     }
     if (!(await ensureSshInclude())) {

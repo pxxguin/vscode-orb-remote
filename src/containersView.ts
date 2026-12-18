@@ -1,8 +1,9 @@
 import * as vscode from 'vscode';
 import { Container, dockerPath, listContainers } from './docker';
+import { RecentFolders } from './folders';
 
 export class ContainerItem extends vscode.TreeItem {
-  constructor(public readonly container: Container) {
+  constructor(public readonly container: Container, lastFolder?: string) {
     super(container.service ?? container.name, vscode.TreeItemCollapsibleState.None);
     const running = container.state === 'running';
     this.id = `container:${container.id}`;
@@ -12,13 +13,16 @@ export class ContainerItem extends vscode.TreeItem {
         `- Image: \`${container.image}\`\n` +
         `- Status: ${container.status}\n` +
         (container.ports ? `- Ports: ${container.ports}\n` : '') +
-        (container.project ? `- Compose: ${container.project} / ${container.service}\n` : ''),
+        (container.project ? `- Compose: ${container.project} / ${container.service}\n` : '') +
+        (lastFolder ? `- Last folder: \`${lastFolder}\`\n` : '') +
+        '\nClick to attach. You choose a folder before the window opens.',
     );
     this.iconPath = new vscode.ThemeIcon(
       'package',
       new vscode.ThemeColor(running ? 'charts.green' : 'disabledForeground'),
     );
     this.contextValue = running ? 'container-running' : 'container-stopped';
+    this.command = { command: 'orbstack.attachContainerNewWindow', title: 'Attach', arguments: [this] };
   }
 }
 
@@ -47,6 +51,12 @@ export class ContainersProvider implements vscode.TreeDataProvider<vscode.TreeIt
   private readonly emitter = new vscode.EventEmitter<void>();
   readonly onDidChangeTreeData = this.emitter.event;
 
+  constructor(private readonly recent: RecentFolders) {}
+
+  private item(c: Container): ContainerItem {
+    return new ContainerItem(c, this.recent.last({ kind: 'container', name: c.name }));
+  }
+
   refresh(): void {
     this.emitter.fire();
   }
@@ -57,7 +67,7 @@ export class ContainersProvider implements vscode.TreeDataProvider<vscode.TreeIt
 
   async getChildren(element?: vscode.TreeItem): Promise<vscode.TreeItem[]> {
     if (element instanceof ComposeItem) {
-      return element.containers.map((c) => new ContainerItem(c));
+      return element.containers.map((c) => this.item(c));
     }
     if (element) {
       return [];
@@ -86,6 +96,6 @@ export class ContainersProvider implements vscode.TreeDataProvider<vscode.TreeIt
     const items: vscode.TreeItem[] = [...groups.keys()]
       .sort((a, b) => a.localeCompare(b))
       .map((p) => new ComposeItem(p, groups.get(p)!));
-    return [...items, ...loose.map((c) => new ContainerItem(c))];
+    return [...items, ...loose.map((c) => this.item(c))];
   }
 }

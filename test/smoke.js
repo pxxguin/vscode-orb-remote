@@ -52,5 +52,14 @@ const docker = require(path.join(outdir, 'docker'));
   for (const c of cs) {
     assert.ok(c.name && c.image && c.state, `bad container: ${JSON.stringify(c)}`);
   }
+  const running = cs.find((c) => c.state === 'running');
+  if (running) {
+    const t = docker.containerTarget(running);
+    const home = await t.home();
+    const sugg = await t.suggestions(home);
+    assert.ok(sugg.some((x) => x.path === '/'), 'container root not suggested');
+    assert.ok(Array.isArray(await t.listDirs('/')), 'listDirs failed');
+    console.log(`ok: ${running.name} -> ${remote.containerAuthority(running.name)} home ${home}; suggestions: ${sugg.map((x) => `${x.path} (${x.description})`).join(', ')}`);
+  }
   console.log('containers:', cs.map((c) => `${c.name}[${c.state}${c.project ? ` ${c.project}/${c.service}` : ''}]`).join(', ') || '(none)');
 })().catch((e) => { console.error('FAIL', e.message); process.exit(1); });

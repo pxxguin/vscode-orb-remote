@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { ContainerItem, ContainersProvider } from './containersView';
-import { Container, docker, dockerPath, listContainers, shellCommand } from './docker';
+import { Container, containerTarget, docker, dockerPath, listContainers, shellCommand } from './docker';
 import { MachineItem, MachinesProvider } from './machinesView';
 import {
   Machine,
@@ -13,7 +13,15 @@ import {
   orbctl,
 } from './orb';
 import { RecentFolders, pickFolder } from './folders';
-import { ensureRemotePlatform, ensureSshInclude, openFolder, openWindow, sshHost } from './remote';
+import {
+  ensureDevContainers,
+  ensureRemotePlatform,
+  ensureSshInclude,
+  openContainer,
+  openFolder,
+  openWindow,
+  sshHost,
+} from './remote';
 
 const DISTROS = [
   'ubuntu', 'debian', 'fedora', 'arch', 'alpine', 'alma', 'centos', 'rocky', 'oracle',
@@ -25,7 +33,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const provider = new MachinesProvider(recent);
   const view = vscode.window.createTreeView('orbstack.machines', { treeDataProvider: provider });
   context.subscriptions.push(view);
-  const containers = new ContainersProvider();
+  const containers = new ContainersProvider(recent);
   const containersView = vscode.window.createTreeView('orbstack.containers', { treeDataProvider: containers });
   context.subscriptions.push(containersView);
 
@@ -143,6 +151,33 @@ export function activate(context: vscode.ExtensionContext): void {
     }
   }
 
+  /** Attach to a container through Dev Containers, asking for a folder first. */
+  async function connectContainer(c: Container, newWindow: boolean): Promise<void> {
+    if (!(await ensureDevContainers())) {
+      return;
+    }
+    if (c.state !== 'running') {
+      const started = await withProgress(`Starting ${c.name}…`, () => docker(['start', c.name]));
+      if (started === undefined) {
+        return;
+      }
+    }
+    let choice;
+    try {
+      choice = await pickFolder(containerTarget(c), recent);
+    } catch (e) {
+      showError(e);
+      return;
+    }
+    if (!choice) {
+      return;
+    }
+    if (choice.folder) {
+      await recent.add({ kind: 'container', name: c.name }, choice.folder);
+    }
+    await openContainer(c.name, choice.folder, newWindow);
+  }
+
   async function withProgress<T>(title: string, task: () => Promise<T>): Promise<T | undefined> {
     try {
       return await vscode.window.withProgress(
@@ -170,21 +205,37 @@ export function activate(context: vscode.ExtensionContext): void {
     if (!machines) {
       return;
     }
-    type Item = vscode.QuickPickItem & { machine?: string; create?: boolean };
+    let containerList: Container[] = [];
+    try {
+      containerList = await listContainers();
+    } catch {
+      // Docker unavailable: show machines only.
+    }
+    type Item = vscode.QuickPickItem & { machine?: string; container?: Container; create?: boolean };
     const currentWindow: vscode.QuickInputButton = {
       iconPath: new vscode.ThemeIcon('window'),
       tooltip: 'Connect in current window',
     };
     const qp = vscode.window.createQuickPick<Item>();
-    qp.title = 'Connect to OrbStack Machine';
-    qp.placeholder = 'Select a machine (Enter opens a new window)';
+    qp.title = 'Connect to OrbStack';
+    qp.placeholder = 'Select a machine or container (Enter opens a new window)';
+    qp.matchOnDescription = true;
     qp.items = [
+      { label: 'Linux Machines', kind: vscode.QuickPickItemKind.Separator },
       ...machines.map<Item>((m) => ({
         label: `$(vm) ${m.name}`,
         description: m.prettyName ?? [m.distro, m.version].filter(Boolean).join(' '),
         detail: `${m.state === 'running' ? '$(circle-filled) running' : '$(circle-outline) ' + m.state}` +
           `${m.arch ? ' · ' + m.arch : ''}${m.isDefault ? ' · default' : ''} · ${sshHost(m.name)}`,
         machine: m.name,
+        buttons: [currentWindow],
+      })),
+      ...(containerList.length ? [{ label: 'Docker Containers', kind: vscode.QuickPickItemKind.Separator } as Item] : []),
+      ...containerList.map<Item>((c) => ({
+        label: `$(package) ${c.name}`,
+        description: c.image + (c.project ? ` · compose ${c.project}` : ''),
+        detail: c.state === 'running' ? `$(circle-filled) ${c.status}` : `$(circle-outline) ${c.state} · starts on connect`,
+        container: c,
         buttons: [currentWindow],
       })),
       { label: '', kind: vscode.QuickPickItemKind.Separator },
@@ -204,10 +255,26 @@ export function activate(context: vscode.ExtensionContext): void {
       await vscode.commands.executeCommand('orbstack.createMachine');
     } else if (choice.item.machine) {
       await connectMachine(choice.item.machine, choice.newWindow);
+    } else if (choice.item.container) {
+      await connectContainer(choice.item.container, choice.newWindow);
     }
   });
 
   reg('orbstack.refreshContainers', () => containers.refresh());
+
+  reg('orbstack.attachContainer', async (arg?: unknown) => {
+    const c = await pickContainer(arg);
+    if (c) {
+      await connectContainer(c, false);
+    }
+  });
+
+  reg('orbstack.attachContainerNewWindow', async (arg?: unknown) => {
+    const c = await pickContainer(arg);
+    if (c) {
+      await connectContainer(c, true);
+    }
+  });
 
   reg('orbstack.containerShell', async (arg?: unknown) => {
     const c = await pickContainer(arg);

@@ -77,3 +77,49 @@ export async function ensureSshInclude(): Promise<boolean> {
   fs.writeFileSync(configPath, header + content, { mode: 0o600 });
   return true;
 }
+
+export const DEV_CONTAINERS_ID = 'ms-vscode-remote.remote-containers';
+
+/** Dev Containers' authority for attaching to a running container by name. */
+export function containerAuthority(container: string): string {
+  const spec = JSON.stringify({ containerName: `/${container}` });
+  return `attached-container+${Buffer.from(spec, 'utf8').toString('hex')}`;
+}
+
+export async function openContainer(container: string, folder: string | undefined, newWindow: boolean): Promise<void> {
+  const authority = containerAuthority(container);
+  if (folder) {
+    const uri = vscode.Uri.from({ scheme: 'vscode-remote', authority, path: folder });
+    await vscode.commands.executeCommand('vscode.openFolder', uri, { forceNewWindow: newWindow });
+  } else {
+    await vscode.commands.executeCommand('vscode.newWindow', { remoteAuthority: authority, reuseWindow: !newWindow });
+  }
+}
+
+/**
+ * Containers are opened through Dev Containers, which is not a hard dependency:
+ * people who only use Linux machines don't need it. Offer to install it here.
+ */
+export async function ensureDevContainers(): Promise<boolean> {
+  if (vscode.extensions.getExtension(DEV_CONTAINERS_ID)) {
+    return true;
+  }
+  const pick = await vscode.window.showInformationMessage(
+    'Opening Docker containers needs the Dev Containers extension. Install it now? Linux machines keep working without it.',
+    'Install Dev Containers',
+    'Not Now',
+  );
+  if (pick !== 'Install Dev Containers') {
+    return false;
+  }
+  try {
+    await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Notification, title: 'Installing Dev Containers…' },
+      () => Promise.resolve(vscode.commands.executeCommand('workbench.extensions.installExtension', DEV_CONTAINERS_ID)),
+    );
+    return true;
+  } catch (e) {
+    vscode.window.showErrorMessage(`Failed to install Dev Containers: ${(e as Error).message}`);
+    return false;
+  }
+}

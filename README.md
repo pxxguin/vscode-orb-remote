@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://marketplace.visualstudio.com/items?itemName=Hongseo.orb-remote"><img src="https://img.shields.io/visual-studio-marketplace/v/Hongseo.orb-remote?label=VS%20Marketplace&color=7b61ff" alt="VS Marketplace version"></a>
-  <a href="https://marketplace.visualstudio.com/items?itemName=Hongseo.orb-remote"><img src="https://img.shields.io/visual-studio-marketplace/i/Hongseo.orb-remote?color=7b61ff" alt="Installs"></a>
+  <a href="https://marketplace.visualstudio.com/items?itemName=Hongseo.orb-remote"><img src="https://vsmarketplacebadges.dev/version/Hongseo.orb-remote.svg?label=VS%20Marketplace&color=7b61ff" alt="VS Marketplace version"></a>
+  <a href="https://marketplace.visualstudio.com/items?itemName=Hongseo.orb-remote"><img src="https://vsmarketplacebadges.dev/installs/Hongseo.orb-remote.svg?color=7b61ff" alt="Installs"></a>
   <a href="https://open-vsx.org/extension/Hongseo/orb-remote"><img src="https://img.shields.io/open-vsx/v/Hongseo/orb-remote?label=Open%20VSX&color=7b61ff" alt="Open VSX version"></a>
   <a href="https://github.com/pxxguin/vscode-orb-remote/blob/main/LICENSE"><img src="https://img.shields.io/github/license/pxxguin/vscode-orb-remote?color=7b61ff" alt="License"></a>
 </p>
